@@ -1,0 +1,22 @@
+{
+  "name": "earlycore",
+  "version": "1.0.0",
+  "description": "EarlyCore LLM Security Scanner — red-team your AI applications, detect prompt injection, and monitor LLM security issues directly from Claude Code",
+  "author": {
+    "name": "EarlyCore AI",
+    "url": "https://earlycore.dev"
+  },
+  "homepage": "https://earlycore.dev",
+  "repository": "https://github.com/EarlyCore-AI/earlycore-webservices",
+  "license": "MIT",
+  "keywords": [
+    "security",
+    "llm",
+    "red-team",
+    "prompt-injection",
+    "ai-safety",
+    "scanning",
+    "vulnerability",
+    "earlycore"
+  ]
+}

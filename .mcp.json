@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "earlycore": {
+      "command": "npx",
+      "args": ["tsx", "${CLAUDE_PLUGIN_ROOT}/servers/earlycore-mcp/src/index.ts"],
+      "env": {
+        "EARLYCORE_API_URL": "${EARLYCORE_API_URL}",
+        "EARLYCORE_API_KEY": "${EARLYCORE_API_KEY}"
+      }
+    }
+  }
+}
