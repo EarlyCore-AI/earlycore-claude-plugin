@@ -1,77 +1,142 @@
-# EarlyCore Claude Code Plugin
+# EarlyCore Plugin for Claude Code
 
-Red-team your AI applications, detect prompt injection, and monitor LLM security issues directly from Claude Code.
+Security scanning, alerting, and monitoring for LLM applications - directly from Claude Code.
+
+## What it does
+
+This plugin adds slash commands that let you interact with the EarlyCore platform without leaving your terminal. You can run security scans, view alerts, triage issues, and check your overall security posture.
 
 ## Installation
 
-### From Marketplace
+From the marketplace:
 
-```bash
+```
 claude plugin install earlycore
 ```
 
-### From Source
+To test locally before publishing:
 
-```bash
-claude --plugin-dir ./src/plugins/earlycore-plugin
+```
+claude -plugin-dir ./src/plugins/earlycore-plugin
 ```
 
 ## Setup
 
-Set your EarlyCore API key:
+You need an EarlyCore API key. Generate one from your dashboard at https://app.earlycore.dev/settings/api-keys.
 
-```bash
-export EARLYCORE_API_KEY=your-api-key-here
-export EARLYCORE_API_URL=https://api.earlycore.dev  # optional, defaults to this
+Set the key in your shell:
+
+```
+export EARLYCORE_API_KEY=ec_your_key_here
 ```
 
-Get your API key from [EarlyCore Dashboard](https://app.earlycore.dev/settings/api-keys).
+To make it persist across terminal sessions, add it to your shell profile:
 
-## Skills
+```
+echo 'export EARLYCORE_API_KEY=ec_your_key_here' >> ~/.zshrc
+```
 
-| Skill                  | Description                                      |
-| ---------------------- | ------------------------------------------------ |
-| `/earlycore:scan`      | Trigger an LLM security scan against an endpoint |
-| `/earlycore:results`   | View scan results and vulnerability findings     |
-| `/earlycore:alerts`    | View and manage security alerts                  |
-| `/earlycore:status`    | Check API connection and system health           |
-| `/earlycore:dashboard` | Real-time security posture dashboard             |
+Or for bash users:
+
+```
+echo 'export EARLYCORE_API_KEY=ec_your_key_here' >> ~/.bashrc
+```
+
+Then restart your terminal or run `source ~/.zshrc`.
+
+
+## Available skills
+
+| Command | What it does |
+| --- | --- |
+| `/earlycore:dashboard` | Shows a compact security overview: alerts, issues, scans, agents |
+| `/earlycore:status` | Checks API connectivity, auth, and running scans |
+| `/earlycore:scan` | List, create, or inspect LLM security scans |
+| `/earlycore:alerts` | List, create, update, pause, or delete security alerts |
+| `/earlycore:results` | View security issues, stats, and monitored AI agents |
+
+### Dashboard
+
+Run `/earlycore:dashboard` to get a quick view of your security posture. It pulls data from five endpoints in parallel and presents alerts, issues, scans, and agents in a single summary.
+
+### Scan
+
+Run `/earlycore:scan` to list your recent scans. You can also pass arguments:
+
+- `/earlycore:scan list` - list scans
+- `/earlycore:scan create` - create a new scan (you will be asked for your promptfoo config)
+- `/earlycore:scan get {uuid}` - get details of a specific scan
+- `/earlycore:scan results {uuid}` - view vulnerability findings
+- `/earlycore:scan summary {uuid}` - high-level summary of a scan
+
+### Alerts
+
+Run `/earlycore:alerts` to list active alerts. Other actions:
+
+- `/earlycore:alerts create` - create a new monitoring alert
+- `/earlycore:alerts get {id}` - view alert details
+- `/earlycore:alerts pause {id}` - pause an alert
+- `/earlycore:alerts resume {id}` - resume a paused alert
+- `/earlycore:alerts delete {id}` - soft-delete an alert (asks for confirmation)
+
+### Results
+
+Run `/earlycore:results` to list security issues. Other actions:
+
+- `/earlycore:results stats` - severity breakdown and trends
+- `/earlycore:results agents` - list monitored AI agents
+- `/earlycore:results issue-detail {id}` - view a specific issue
+- `/earlycore:results update-issue {id}` - change status or assignment
+
+### Status
+
+Run `/earlycore:status` to verify your API connection, authentication, and see what products are enabled.
 
 ## Agents
 
-| Agent              | Description                                   |
-| ------------------ | --------------------------------------------- |
-| `security-scanner` | Automated LLM security code review            |
-| `red-team-analyst` | Adversarial analysis and remediation planning |
+The plugin includes two agent definitions for deeper analysis:
 
-## MCP Tools
+| Agent | What it does |
+| --- | --- |
+| `security-scanner` | Reviews code for LLM security vulnerabilities: prompt injection, data leakage, unsafe input handling |
+| `red-team-analyst` | Designs attack scenarios against your LLM application and provides remediation plans |
 
-The plugin exposes these tools via MCP:
+## How the API key works
 
-- `earlycore_health_check` — API connectivity check
-- `earlycore_my_features` — Check product access and refresh available tools
-- `earlycore_create_scan` — Create a new security scan
-- `earlycore_get_scan` — Get full scan details and progress
-- `earlycore_list_scans` — List recent scans
-- `earlycore_get_scan_results` — Get vulnerability findings
-- `earlycore_list_alerts` — List security alerts
-- `earlycore_update_alert` — Acknowledge or resolve alerts
-- `earlycore_list_security_issues` — List tracked security issues
-- `earlycore_get_scan_summary` — High-level scan findings summary
-- `earlycore_security_issue_stats` — Security issue statistics and trends
+- Your API key is generated per-user in the EarlyCore dashboard
+- It starts with `ec_` and is tied to your account
+- The plugin sends it as a Bearer token in API requests
+- The key is never printed, logged, or stored by the plugin
+- If the key is compromised, rotate it at https://app.earlycore.dev/settings/api-keys
 
-## Real-Time Features
+## Troubleshooting
 
-The plugin provides proactive security feedback:
+**Skills say the API key is not set**
 
-- **On session start**: Automatically shows your security posture (active critical/high alerts)
-- **On code changes**: Warns when you edit files that make LLM API calls
-- **On session end**: Reminds you to scan any modified LLM endpoints
+Make sure you exported it in the same shell session where you launched Claude Code:
+
+```
+export EARLYCORE_API_KEY=ec_your_key_here
+claude -plugin-dir ./src/plugins/earlycore-plugin
+```
+
+If you added it to `~/.zshrc`, restart your terminal or run `source ~/.zshrc` first.
+
+**API returns 401**
+
+Your key may be expired or revoked. Generate a new one at https://app.earlycore.dev/settings/api-keys.
+
+**API returns 403**
+
+The product you are trying to access is not enabled for your account. Contact your organization admin.
+
+**API is unreachable**
+
+Check your network connection and verify the API URL. If self-hosted, make sure your server is running. Check https://status.earlycore.dev for service status.
 
 ## Requirements
 
-- Claude Code v1.0.33+
-- Node.js 18+ (for MCP server)
+- Claude Code v2.0+
 - EarlyCore account with API key
 
 ## License

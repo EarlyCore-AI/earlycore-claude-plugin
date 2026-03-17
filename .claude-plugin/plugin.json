@@ -7,7 +7,7 @@
     "url": "https://earlycore.dev"
   },
   "homepage": "https://earlycore.dev",
-  "repository": "https://github.com/EarlyCore-AI/earlycore-webservices",
+  "repository": "https://github.com/EarlyCore-AI/earlycore-claude-plugin",
   "license": "MIT",
   "keywords": [
     "security",

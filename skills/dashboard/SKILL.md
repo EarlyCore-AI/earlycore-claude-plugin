@@ -1,51 +1,70 @@
 ---
 name: dashboard
-description: Show a real-time EarlyCore security dashboard with active alerts, recent scan results, and security issue trends. Use when the user wants a quick overview of their LLM security posture.
+description: Show EarlyCore security dashboard with active alerts, recent scans, security issue trends, and AI agent overview. Quick overview of LLM security posture.
+version: 1.0.0
 ---
 
 # EarlyCore Security Dashboard
 
-You are presenting a real-time security dashboard. Follow these steps:
+You MUST follow these steps in exact order. Do NOT skip any step.
 
-## Prerequisites Check
+## Step 1: Run all API calls
 
-1. Verify `EARLYCORE_API_KEY` is set — if not, guide setup
-1. Verify `EARLYCORE_API_URL` is set (defaults to `https://api.earlycore.dev`)
+Run ALL of these Bash commands in parallel in a single message. Do NOT check if the API key is set first — just run them. The curl commands use `$EARLYCORE_API_KEY` which Bash resolves from the environment.
 
-## Data Collection
-
-Gather all data in parallel using these MCP tools:
-
-1. `earlycore_health_check` — API status
-1. `earlycore_list_alerts` with status `ACTIVE` — all active alerts (sort by priority P0 first)
-1. `earlycore_security_issue_stats` — trend data
-1. `earlycore_list_scans` with items_per_page 5 — most recent scans
-
-## Output Format
-
-Present a compact dashboard:
-
-```text
-== EarlyCore Security Dashboard ==
-API: Connected | Last scan: [time ago]
-
-Active Alerts:  [N] Critical  [N] High  [N] Medium
-Open Issues:    [N] total ([trend] vs last week)
-
-Recent Scans:
-  [status] [name] — [N] findings ([time ago])
-  [status] [name] — [N] findings ([time ago])
-
-Quick Actions:
-  /earlycore:scan    — Run a new security scan
-  /earlycore:alerts  — View and manage alerts
-  /earlycore:results — Detailed scan findings
+```bash
+curl -s --max-time 10 "${EARLYCORE_API_URL:-https://api.earlycore.dev}/api/health/detailed"
 ```
 
-## Key Principles
+```bash
+curl -s --max-time 30 "${EARLYCORE_API_URL:-https://api.earlycore.dev}/api/v1/alerts?status=ACTIVE&items_per_page=100" -H "Authorization: Bearer $EARLYCORE_API_KEY"
+```
 
-- Lead with the most critical information
-- Use color-coded severity where possible
-- Show trends (improving/worsening) to convey momentum
-- Keep it under 15 lines so it's scannable at a glance
-- If everything is clean, celebrate: "All clear — no active critical or high alerts"
+```bash
+curl -s --max-time 30 "${EARLYCORE_API_URL:-https://api.earlycore.dev}/api/v1/security-issues/stats?days=30" -H "Authorization: Bearer $EARLYCORE_API_KEY"
+```
+
+```bash
+curl -s --max-time 30 "${EARLYCORE_API_URL:-https://api.earlycore.dev}/api/v1/redteam/scan?items_per_page=5&scope=personal" -H "Authorization: Bearer $EARLYCORE_API_KEY"
+```
+
+```bash
+curl -s --max-time 30 "${EARLYCORE_API_URL:-https://api.earlycore.dev}/api/v1/ai-agents?days=7" -H "Authorization: Bearer $EARLYCORE_API_KEY"
+```
+
+## Step 2: Handle errors
+
+- If any call returns `{"detail":"Not authenticated"}` or HTTP 401: tell the user to set their API key with `export EARLYCORE_API_KEY=ec_your_key_here` and get it from https://app.earlycore.dev/settings/api-keys
+- If health check fails (empty response or connection refused): tell the user the API is unreachable
+- If any call returns 403: skip that section and note the product isn't enabled
+- If some calls succeed and others fail: show partial dashboard with what worked
+
+## Step 3: Present the dashboard
+
+Format the results as a compact dashboard. Lead with the most critical information first.
+
+```
+EarlyCore Security Dashboard
+API: Connected | Last scan: [time ago]
+
+Active Alerts:  [N] P0  [N] P1  [N] P2  [N] P3
+Open Issues:    [N] total ([trend] vs last period)
+  Critical: [N]  High: [N]  Medium: [N]  Low: [N]
+
+Recent Scans:
+  [status] [name/description] - [N] findings ([time ago])
+
+Monitored Agents: [N]
+  [agent_name] - [N] issues ([trend])
+
+Quick Actions:
+  /earlycore:scan    - Run a new security scan
+  /earlycore:alerts  - Manage alerts
+  /earlycore:results - Security issues & agents
+```
+
+Rules:
+- Keep under 20 lines
+- Show trends (improving/worsening) when data available
+- If all clear: "All clear - no active critical or high alerts"
+- NEVER print the value of $EARLYCORE_API_KEY in your text output to the user

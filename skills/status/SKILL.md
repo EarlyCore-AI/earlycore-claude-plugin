@@ -1,35 +1,45 @@
 ---
 name: status
-description: Check EarlyCore system status, running scans, and API health. Use when the user wants to verify their EarlyCore connection, check running scans, or view usage stats.
+description: Check EarlyCore API health, connectivity, and feature access. Use to verify connection, check what products are enabled, or troubleshoot issues.
+version: 1.0.0
 ---
 
-# EarlyCore Status
+# EarlyCore Status & Health
 
-You are checking EarlyCore system status. Follow these steps:
+You MUST follow these steps in exact order. Do NOT skip any step.
 
-## Prerequisites Check
+## Step 1: Run all checks
 
-1. Verify `EARLYCORE_API_KEY` is set — if not, guide setup
-1. Verify `EARLYCORE_API_URL` is set (defaults to `https://api.earlycore.dev`)
+Run ALL of these Bash commands in parallel in a single message. Do NOT check if the API key is set first — just run them.
 
-## Execution
-
-1. Call `earlycore_health_check` to verify API connectivity
-1. Call `earlycore_list_scans` with status filter `running` to show active scans
-1. Present a status summary
-
-## Output Format
-
-```text
-EarlyCore Status
-- API: Connected / Unreachable
-- Running Scans: N
-- Recent Scans (last 24h): N
+```bash
+curl -s --max-time 10 "${EARLYCORE_API_URL:-https://api.earlycore.dev}/api/health/detailed"
 ```
 
-If the API is unreachable, provide troubleshooting steps:
+```bash
+curl -s --max-time 30 "${EARLYCORE_API_URL:-https://api.earlycore.dev}/api/v1/user/me/" -H "Authorization: Bearer $EARLYCORE_API_KEY"
+```
 
-1. Check API key is valid
-1. Check network connectivity
-1. Verify API URL is correct
-1. Check if the service is under maintenance at https://status.earlycore.dev
+```bash
+curl -s --max-time 30 "${EARLYCORE_API_URL:-https://api.earlycore.dev}/api/v1/redteam/scan?status=running&items_per_page=5" -H "Authorization: Bearer $EARLYCORE_API_KEY"
+```
+
+## Step 2: Handle errors
+
+- If any call returns `{"detail":"Not authenticated"}` or HTTP 401: tell the user to set their API key with `export EARLYCORE_API_KEY=ec_your_key_here` and get it from https://app.earlycore.dev/settings/api-keys
+- If health check fails (empty or connection refused): API is unreachable — suggest checking network, API URL, and https://status.earlycore.dev
+- If some succeed and others fail: show partial results
+
+## Step 3: Present status
+
+```
+EarlyCore Status
+  API: Connected / Unreachable
+  Auth: Valid / Invalid
+  User: [email] (org: [org_id])
+  Running Scans: [N]
+  Products: [list enabled products from user profile]
+```
+
+Rules:
+- NEVER print the value of $EARLYCORE_API_KEY in your text output to the user

@@ -1,0 +1,28 @@
+{
+  "name": "earlycore-plugins",
+  "owner": {
+    "name": "EarlyCore AI",
+    "email": "support@earlycore.dev"
+  },
+  "metadata": {
+    "description": "LLM security scanning, alerting, and monitoring for Claude Code",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "earlycore",
+      "source": "./",
+      "description": "Red-team your AI applications, detect prompt injection, and monitor LLM security issues directly from Claude Code",
+      "version": "1.0.0",
+      "author": {
+        "name": "EarlyCore AI",
+        "email": "support@earlycore.dev"
+      },
+      "homepage": "https://earlycore.dev",
+      "repository": "https://github.com/EarlyCore-AI/earlycore-claude-plugin",
+      "license": "MIT",
+      "keywords": ["security", "llm", "red-team", "prompt-injection", "ai-safety"],
+      "category": "security"
+    }
+  ]
+}

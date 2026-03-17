@@ -1,45 +1,83 @@
 ---
 name: alerts
-description: View and manage EarlyCore security alerts. Use when the user wants to check active alerts, create new alerts, pause/resume alerts, or review security notifications from their LLM monitoring.
+description: Manage EarlyCore security alerts - create, list, update, pause, resume, and delete monitoring alerts for LLM security.
+version: 1.0.0
 ---
 
 # EarlyCore Security Alerts
 
-You are managing EarlyCore security alerts. Follow these steps:
+You MUST follow these steps in exact order. Do NOT skip any step.
 
-## Prerequisites Check
-
-1. Verify `EARLYCORE_API_KEY` is set
-1. Verify `EARLYCORE_API_URL` is set (defaults to `https://api.earlycore.dev`)
-
-## Arguments
+## Step 1: Determine the action
 
 If the user provided arguments: "$ARGUMENTS"
 
 Parse for:
+- **Action** — `list` (default), `create`, `get`, `update`, `pause`, `resume`, `delete`
+- **Alert ID** — integer ID for get/update/delete/pause/resume
+- **Filters** — priority (P0-P3), status (ACTIVE/PAUSED/INACTIVE)
 
-- **Action** — `list` (default), `create`, `details`, `update`, `pause`, `resume`, `delete`
-- **Alert ID** — specific alert to act on
-- **Priority filter** — P0 (critical), P1 (high), P2 (medium), P3 (low)
-- **Status filter** — ACTIVE, PAUSED, INACTIVE
+## Step 2: Run the API call
 
-## Execution
+Run the appropriate curl command. Do NOT check if the API key is set first — just run it.
 
-1. For `list`: Call `earlycore_list_alerts` with any filters. Present alerts in priority order (P0 first).
-1. For `create`: Call `earlycore_create_alert` with required fields (name, query, priority, condition). Include `condition_value` when the condition references "X" (e.g. "more than X rows"). Optionally add channels (email, slack, teams), category, and description. For Slack and Teams, simply set them to `true` to enable notifications via the organization's existing integrations.
-1. For `details`: Call `earlycore_get_alert` with the alert ID.
-1. For `update`/`pause`/`resume`: Call `earlycore_update_alert` with the alert ID and fields to change. Use status=PAUSED for pause, status=ACTIVE for resume.
-1. For `delete`: Call `earlycore_delete_alert` with the alert ID.
+### List Alerts (default)
 
-## Output Format
+```bash
+curl -s --max-time 30 "${EARLYCORE_API_URL:-https://api.earlycore.dev}/api/v1/alerts?page=1&items_per_page=20" -H "Authorization: Bearer $EARLYCORE_API_KEY"
+```
 
-For each alert:
+Add query params if filtered: `status` (ACTIVE|PAUSED|INACTIVE), `page`, `items_per_page` (max 100).
 
-- **Priority** with visual indicator (P0/P1/P2/P3)
-- **Name** and description
-- **Condition**: What triggers the alert
-- **Channels**: Where notifications are sent (email, Slack, Teams)
-- **Status**: ACTIVE / PAUSED / INACTIVE
-- **Created**: When it was created
-- **Trigger count**: How many times it has fired
-- **Actions available**: update, pause/resume, delete, view details
+### Get Alert
+
+```bash
+curl -s --max-time 30 "${EARLYCORE_API_URL:-https://api.earlycore.dev}/api/v1/alerts/{alert_id}" -H "Authorization: Bearer $EARLYCORE_API_KEY"
+```
+
+### Create Alert
+
+Ask the user for: `name` (required), `query` (JSON), `priority` (P0-P3), `condition`.
+Optional: `description`, `category` (DATA_BREACH|DATA_EXFILTRATION|POLICY_VIOLATION|PRIVACY_VIOLATION|SECURITY_INCIDENT|PERFORMANCE|CUSTOM), `channels` (email/slack/teams).
+
+Conditions: "the query has any results", "the query returns more than X rows", "the query returns more than X% of baseline", "the error rate exceeds X%", "the count exceeds X standard deviations from baseline".
+
+```bash
+curl -s --max-time 30 -X POST "${EARLYCORE_API_URL:-https://api.earlycore.dev}/api/v1/alerts" -H "Authorization: Bearer $EARLYCORE_API_KEY" -H "Content-Type: application/json" -d '{
+  "name": "Alert name",
+  "query": {"tags": {"operator": "contains_any", "values": ["error"]}},
+  "priority": "P1",
+  "condition": "the query has any results"
+}'
+```
+
+### Update / Pause / Resume Alert
+
+```bash
+curl -s --max-time 30 -X PATCH "${EARLYCORE_API_URL:-https://api.earlycore.dev}/api/v1/alerts/{alert_id}" -H "Authorization: Bearer $EARLYCORE_API_KEY" -H "Content-Type: application/json" -d '{"status": "PAUSED"}'
+```
+
+For pause: `{"status": "PAUSED"}`. For resume: `{"status": "ACTIVE"}`.
+
+### Delete Alert
+
+Always confirm with the user before running this. It's a soft-delete.
+
+```bash
+curl -s --max-time 30 -X DELETE "${EARLYCORE_API_URL:-https://api.earlycore.dev}/api/v1/alerts/{alert_id}" -H "Authorization: Bearer $EARLYCORE_API_KEY"
+```
+
+## Step 3: Handle errors
+
+- 401 or `{"detail":"Not authenticated"}`: tell user to set API key with `export EARLYCORE_API_KEY=ec_your_key_here` — get it from https://app.earlycore.dev/settings/api-keys
+- 403: security product not enabled — contact admin
+- 429: rate limited — wait and retry
+
+## Step 4: Present results
+
+For each alert show: **Priority** (P0=Critical, P1=High, P2=Medium, P3=Low), **Name**, **Condition**, **Channels**, **Status**.
+
+Rules:
+- Validate alert IDs are integers before using in URLs
+- Do NOT retry POST/PATCH/DELETE on 5xx errors
+- NEVER print the value of $EARLYCORE_API_KEY in your text output to the user
